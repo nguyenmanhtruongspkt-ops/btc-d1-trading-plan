@@ -1,29 +1,32 @@
-# BTC D1 Trading Plan V1.0
+# BTC D1 Trading Plan V2.0 (read-only)
 
-Read-only OKX D1 report, manual GitHub Actions run, optional Telegram delivery. No trading orders. Vietnamese 6-section report.
+## Upgrade from V1
+Replace `main.py`, `requirements.txt`, `.github/workflows/report.yml`, and `tests/test_main.py` in your existing repository. Keep the existing repository secrets (`TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`). No OKX trading API key is needed. Commit to default branch.
 
-## Setup
-1. Create a **private** GitHub repository, upload all files preserving `.github/workflows/report.yml`.
-2. Telegram: open `@BotFather`, `/newbot`, keep token secret. Open your bot and send `/start`.
-3. Find your chat ID locally with `https://api.telegram.org/bot<TOKEN>/getUpdates` (do not share URL/token). Look for `message.chat.id`.
-4. GitHub repository > Settings > Secrets and variables > Actions > New repository secret: `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`.
-5. GitHub > Actions > BTC D1 Trading Plan > Run workflow. First run with `dry_run=true`. Download `btc-d1-report` artifact and inspect `report.txt`. Then run with `dry_run=false` to send to Telegram.
-6. Run after **07:05 Asia/Ho_Chi_Minh**, once the UTC D1 candle is complete and OKX has published it. This is a **manual** workflow; no scheduled execution.
+## Run
+GitHub > Actions > **BTC D1 Trading Plan V2** > Run workflow. After 07:05 Vietnam time (UTC+7), first run `dry_run=true`, download `btc-d1-v2-report` artifact, check report.txt. Then run `dry_run=false` to deliver Telegram. Manual only; no schedule and no orders.
 
-## Guardrails
-- OKX public endpoints only; do not add trading API keys.
-- The script requires 31 consecutive completed 1Dutc candles and rejects stale/gapped data.
-- A Price Action candidate is NOT an executable trade; missing fees/positions/margin or volume-at-price means no validated order size and no AMT signal.
-- The Telegram report can be sent multiple times if manually rerun. No persistent deduplication yet.
-- The report uses a one-day directional bias, not a full structural trend classifier. SMC is a sweep watchlist, not confirmed MSS. AMT remains NO SIGNAL until true volume-at-price is implemented.
-- If OKX is blocked from GitHub-hosted runners, workflow fails without sending. Check the Actions log.
+## V2 changes
+- 40+ consecutive completed UTC D1 candles and data-staleness checks.
+- Confirmed 2-left/2-right pivot swings, HH/HL vs LH/LL, basic BOS.
+- PA + Volume with 20-day breakout and volume confirmation.
+- SMC 10-day sweep watch and next-day confirmation; no unverified order blocks/FVG.
+- Instrument metadata checks, separate conservative hypothetical risk-sizing function (not activated without verified entry/stop/target/account assumptions).
+- `report.txt` and `report.json` artifacts, six-part Vietnamese report, Telegram chunking.
 
-## Local tests
-`pip install -r requirements.txt && pytest -q`
+## Explicit limitations
+**This is a research / paper-alert report, NOT an executable trading signal.**
+- AMT is not complete. Daily OHLCV cannot yield a defensible 20-day volume-at-price profile; do not infer POC/VAH/VAL. Trade-level historical data and profile engine are a separate V2.1 milestone.
+- RR and contract quantity are not published until entry/SL/TP, account exposure, fees, funding, slippage, margin, and liquidation buffer can be validated. Never round up to minimum lot.
+- `HH/HL` and BOS are simplified price-structure heuristics, not independently validated profitable strategies.
+- Manual reruns may duplicate Telegram reports; persistent deduplication is not implemented.
+- OKX API accessibility from GitHub-hosted runners must be tested live. No live OKX or Telegram calls were made while packaging.
+- `dry_run=false` sends messages, **never places orders**.
 
-## References
-- OKX API v5 documentation: https://www.okx.com/docs-v5/en/
-- GitHub Actions: https://docs.github.com/en/actions
-- Telegram Bot API: https://core.telegram.org/bots/api
+## Verification
+`python -m pip install -r requirements.txt && python -m pytest -q`
 
-Rules are implementation hypotheses to backtest. No profit claims.
+## Official references
+- https://www.okx.com/docs-v5/en/
+- https://docs.github.com/en/actions
+- https://core.telegram.org/bots/api
