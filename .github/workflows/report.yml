@@ -1,11 +1,11 @@
-name: BTC D1 Trading Plan V2
+name: BTC D1 Trading Plan V2.1
 on:
   workflow_dispatch:
     inputs:
       dry_run:
-        description: 'Preview only (no Telegram)'
-        required: true
+        description: Preview only, do not send Telegram
         type: boolean
+        required: true
         default: true
 permissions:
   contents: read
@@ -23,16 +23,16 @@ jobs:
           python-version: '3.11'
       - run: python -m pip install -r requirements.txt
       - run: python -m pytest -q
-      - name: Build report and optionally send Telegram
+      - name: Build report
         env:
+          DRY_RUN: ${{ inputs.dry_run }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          DRY_RUN: ${{ inputs.dry_run }}
         run: python main.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: btc-d1-v2-report
+          name: btc-d1-v21-report
           path: |
             report.txt
             report.json
