@@ -1,32 +1,28 @@
-# BTC D1 Trading Plan V2.0 (read-only)
+# BTC D1 Trading Plan V2.1
 
-## Upgrade from V1
-Replace `main.py`, `requirements.txt`, `.github/workflows/report.yml`, and `tests/test_main.py` in your existing repository. Keep the existing repository secrets (`TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`). No OKX trading API key is needed. Commit to default branch.
+Read-only, manual GitHub Actions workflow, paper research. No orders, no OKX account API key.
 
-## Run
-GitHub > Actions > **BTC D1 Trading Plan V2** > Run workflow. After 07:05 Vietnam time (UTC+7), first run `dry_run=true`, download `btc-d1-v2-report` artifact, check report.txt. Then run `dry_run=false` to deliver Telegram. Manual only; no schedule and no orders.
+## Upgrade from V2.0
+Replace `main.py`, `requirements.txt`, `tests/test_main.py`, `.github/workflows/report.yml` in your existing repository. Preserve GitHub secrets `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`. Commit on default branch. Run **Actions > BTC D1 Trading Plan V2.1 > Run workflow** after 07:05 Vietnam time. First `dry_run=true`, download artifact `btc-d1-v21-report`, review `report.txt` and `report.json`; then `dry_run=false` to send Telegram.
 
-## V2 changes
-- 40+ consecutive completed UTC D1 candles and data-staleness checks.
-- Confirmed 2-left/2-right pivot swings, HH/HL vs LH/LL, basic BOS.
-- PA + Volume with 20-day breakout and volume confirmation.
-- SMC 10-day sweep watch and next-day confirmation; no unverified order blocks/FVG.
-- Instrument metadata checks, separate conservative hypothetical risk-sizing function (not activated without verified entry/stop/target/account assumptions).
-- `report.txt` and `report.json` artifacts, six-part Vietnamese report, Telegram chunking.
+## Features
+- Closed 1Dutc candles, 40-day continuous history, verified OKX linear USDT contract metadata.
+- PA + Volume: 20D breakout, candle shape and 1.5x volume confirmation. Pullback/rejection are watchlist, not validated execution rules.
+- SMC: confirmed 2+2 swing pivots, simplified BOS, 10D liquidity sweep and next-day confirmation, three-candle FVG detection (not proof of unmitigated zone).
+- AMT: **optional** true trade-by-price CSV `data/trades.csv`, with `data/trades.csv.manifest.json`. If missing/incomplete, explicit `DATA INCOMPLETE`. CSV columns `ts_ms,price,size_btc`; timestamp UTC milliseconds, size base BTC. Manifest schema: `{"instrument":"BTC-USDT-SWAP","complete":true,"start_ms":0,"end_ms":0,"size_unit":"BTC"}` with real covered timestamps. Only set `complete=true` after independent validation of the entire 20-day tick dataset. A manifest is an operator assertion, not independently proven by the script. Never use sample or fabricated volume data for a live profile. Fixed 10-USDT bin width is a research assumption; value area is an approximate contiguous 70% profile.
+- Paper risk function estimates fee, slippage and adverse funding, rounds quantity down. It is not invoked for real trades because verified entry/SL/TP, margin, exposure, and liquidation buffer are unavailable.
+- Six-section Vietnamese report and Telegram chunks. Manual reruns can send duplicate reports.
 
-## Explicit limitations
-**This is a research / paper-alert report, NOT an executable trading signal.**
-- AMT is not complete. Daily OHLCV cannot yield a defensible 20-day volume-at-price profile; do not infer POC/VAH/VAL. Trade-level historical data and profile engine are a separate V2.1 milestone.
-- RR and contract quantity are not published until entry/SL/TP, account exposure, fees, funding, slippage, margin, and liquidation buffer can be validated. Never round up to minimum lot.
-- `HH/HL` and BOS are simplified price-structure heuristics, not independently validated profitable strategies.
-- Manual reruns may duplicate Telegram reports; persistent deduplication is not implemented.
-- OKX API accessibility from GitHub-hosted runners must be tested live. No live OKX or Telegram calls were made while packaging.
-- `dry_run=false` sends messages, **never places orders**.
+## Remaining work before live use
+1. Acquire and validate complete 20-day OKX trade-by-price archive (or reliable official historical trades); do not equate last trades endpoint with complete archive.
+2. Validate PA pullback/rejection, SMC displacement/OB/FVG mitigation, AMT value acceptance with walk-forward out-of-sample backtest.
+3. Add robust deduplication, full account exposure/risk limits, verified fees/funding and liquidation-buffer checks.
+4. Keep dry-run and paper trading until empirical results and operational tests are reviewed.
 
-## Verification
+## Tests
 `python -m pip install -r requirements.txt && python -m pytest -q`
 
-## Official references
+## References
 - https://www.okx.com/docs-v5/en/
 - https://docs.github.com/en/actions
 - https://core.telegram.org/bots/api
