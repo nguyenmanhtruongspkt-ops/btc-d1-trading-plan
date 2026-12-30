@@ -1,28 +1,25 @@
-# BTC D1 Trading Plan V2.1
+# BTC D1 Trading Plan V2.2: Data Engine
 
-Read-only, manual GitHub Actions workflow, paper research. No orders, no OKX account API key.
+## Install in existing repository
+Replace `.github/workflows/report.yml`, `main.py`, `requirements.txt`; **add** `data_engine.py` and `tests/test_data.py`. Preserve existing Telegram GitHub secrets. The V2.2 workflow calls `main.py` from repo root. Keep existing V2.1 files as a backup in a branch, not duplicate workflow names.
 
-## Upgrade from V2.0
-Replace `main.py`, `requirements.txt`, `tests/test_main.py`, `.github/workflows/report.yml` in your existing repository. Preserve GitHub secrets `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`. Commit on default branch. Run **Actions > BTC D1 Trading Plan V2.1 > Run workflow** after 07:05 Vietnam time. First `dry_run=true`, download artifact `btc-d1-v21-report`, review `report.txt` and `report.json`; then `dry_run=false` to send Telegram.
+GitHub > Actions > BTC D1 Trading Plan V2.2 > Run workflow, `dry_run=true` first, after 07:05 Vietnam time. Download `btc-d1-v22-results`: `report.txt` and `data_quality.json`. Then set `dry_run=false` to send to Telegram. No orders are placed.
 
-## Features
-- Closed 1Dutc candles, 40-day continuous history, verified OKX linear USDT contract metadata.
-- PA + Volume: 20D breakout, candle shape and 1.5x volume confirmation. Pullback/rejection are watchlist, not validated execution rules.
-- SMC: confirmed 2+2 swing pivots, simplified BOS, 10D liquidity sweep and next-day confirmation, three-candle FVG detection (not proof of unmitigated zone).
-- AMT: **optional** true trade-by-price CSV `data/trades.csv`, with `data/trades.csv.manifest.json`. If missing/incomplete, explicit `DATA INCOMPLETE`. CSV columns `ts_ms,price,size_btc`; timestamp UTC milliseconds, size base BTC. Manifest schema: `{"instrument":"BTC-USDT-SWAP","complete":true,"start_ms":0,"end_ms":0,"size_unit":"BTC"}` with real covered timestamps. Only set `complete=true` after independent validation of the entire 20-day tick dataset. A manifest is an operator assertion, not independently proven by the script. Never use sample or fabricated volume data for a live profile. Fixed 10-USDT bin width is a research assumption; value area is an approximate contiguous 70% profile.
-- Paper risk function estimates fee, slippage and adverse funding, rounds quantity down. It is not invoked for real trades because verified entry/SL/TP, margin, exposure, and liquidation buffer are unavailable.
-- Six-section Vietnamese report and Telegram chunks. Manual reruns can send duplicate reports.
+## Data Engine
+- Pulls 60 confirmed 1Dutc candles and 20 complete days of 15-minute UTC candles (1920 bars), with OKX history-candles cursor pagination, gap checks, timestamps and OHLCV validation.
+- Compares 15-minute base-volume totals against 20 matching D1 volumes, max 2% deviation (research threshold). If incomplete, FAIL CLOSED: no report sent.
+- Fetches instrument specifications; funding and open interest as optional snapshots, not trade signals.
+- Creates **15-minute typical-price volume allocation proxy**, 10-USDT bins, approximate 70% contiguous area. **This is NOT actual trade-by-price Volume Profile.** Do not treat proxy POC/VAH/VAL as verified AMT levels; AMT remains DATA INCOMPLETE.
+- Data comes from OKX public API only. No account API keys needed. Manual GitHub Actions only. No automatic schedule, no trade placement.
 
-## Remaining work before live use
-1. Acquire and validate complete 20-day OKX trade-by-price archive (or reliable official historical trades); do not equate last trades endpoint with complete archive.
-2. Validate PA pullback/rejection, SMC displacement/OB/FVG mitigation, AMT value acceptance with walk-forward out-of-sample backtest.
-3. Add robust deduplication, full account exposure/risk limits, verified fees/funding and liquidation-buffer checks.
-4. Keep dry-run and paper trading until empirical results and operational tests are reviewed.
+## Important constraints
+- This is a **Data Engine milestone**, not a completed three-strategy engine. PA breakout and SMC sweep are simplified watchlists. No executable signal, validated position size or backtest is claimed.
+- The historical 15m request may require ~20 API calls. API rate limits, geographic blocking and network errors can prevent success; inspect Actions log.
+- True AMT requires complete exchange trade-level history or an audited volume-at-price feed. The OKX public recent trades endpoint is not a substitute for a complete 20-day archive.
+- If your environment uses a different OKX API domain, set `OKX_BASE_URL` in the workflow job env only after verifying the official domain.
+- Tests use synthetic fixtures **only** to test code, never as market data or signals.
 
-## Tests
-`python -m pip install -r requirements.txt && python -m pytest -q`
-
-## References
-- https://www.okx.com/docs-v5/en/
-- https://docs.github.com/en/actions
-- https://core.telegram.org/bots/api
+## Official docs
+https://www.okx.com/docs-v5/en/
+https://docs.github.com/en/actions
+https://core.telegram.org/bots/api
