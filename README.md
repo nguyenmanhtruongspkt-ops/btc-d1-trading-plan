@@ -1,25 +1,30 @@
-# BTC D1 Trading Plan V2.2: Data Engine
+# BTC D1 Trading Plan V2.3 | True Volume-at-Price Engine
 
-## Install in existing repository
-Replace `.github/workflows/report.yml`, `main.py`, `requirements.txt`; **add** `data_engine.py` and `tests/test_data.py`. Preserve existing Telegram GitHub secrets. The V2.2 workflow calls `main.py` from repo root. Keep existing V2.1 files as a backup in a branch, not duplicate workflow names.
+## What is implemented
+- Aggregates **real trade records** by price into a 20-day BTC-USDT-SWAP volume profile; computes POC and a contiguous ~70% value area.
+- Requires a provenance manifest with SHA256, declared full 20-day UTC coverage, exchange, instrument, and contract unit.
+- Checks all 20 UTC days are represented, unique trade IDs, chronological timestamps, price tick, contract units and per-day base volume vs OKX D1 candles (max 0.5% deviation).
+- **Fail closed:** absent/incomplete archive -> `DATA INCOMPLETE`; never substitutes the V2.2 typical-price proxy.
+- Manual GitHub Actions, report artifact, Telegram optional, no trading orders.
 
-GitHub > Actions > BTC D1 Trading Plan V2.2 > Run workflow, `dry_run=true` first, after 07:05 Vietnam time. Download `btc-d1-v22-results`: `report.txt` and `data_quality.json`. Then set `dry_run=false` to send to Telegram. No orders are placed.
+## Important: source of tick trades
+**This release does not automatically download 20 days of complete OKX trade history.** The OKX recent trades endpoint is not evidence of a complete 20-day archive. You must obtain a complete official or independently audited trade archive for BTC-USDT-SWAP, verify its schema, then convert to `data/trades.csv` and prepare `data/trades.manifest.json` with genuine SHA256 and coverage. Do not mark `complete=true` without evidence. For very large archives, do not commit them to GitHub: use a secured external artifact store and a separately audited downloader. This V2.3 is the validated computation component, not a fully automatic production ingestion pipeline.
 
-## Data Engine
-- Pulls 60 confirmed 1Dutc candles and 20 complete days of 15-minute UTC candles (1920 bars), with OKX history-candles cursor pagination, gap checks, timestamps and OHLCV validation.
-- Compares 15-minute base-volume totals against 20 matching D1 volumes, max 2% deviation (research threshold). If incomplete, FAIL CLOSED: no report sent.
-- Fetches instrument specifications; funding and open interest as optional snapshots, not trade signals.
-- Creates **15-minute typical-price volume allocation proxy**, 10-USDT bins, approximate 70% contiguous area. **This is NOT actual trade-by-price Volume Profile.** Do not treat proxy POC/VAH/VAL as verified AMT levels; AMT remains DATA INCOMPLETE.
-- Data comes from OKX public API only. No account API keys needed. Manual GitHub Actions only. No automatic schedule, no trade placement.
+CSV columns: `ts_ms,trade_id,price,size_contracts` sorted by timestamp, timestamps in UTC milliseconds, size in OKX contracts, no duplicates.
 
-## Important constraints
-- This is a **Data Engine milestone**, not a completed three-strategy engine. PA breakout and SMC sweep are simplified watchlists. No executable signal, validated position size or backtest is claimed.
-- The historical 15m request may require ~20 API calls. API rate limits, geographic blocking and network errors can prevent success; inspect Actions log.
-- True AMT requires complete exchange trade-level history or an audited volume-at-price feed. The OKX public recent trades endpoint is not a substitute for a complete 20-day archive.
-- If your environment uses a different OKX API domain, set `OKX_BASE_URL` in the workflow job env only after verifying the official domain.
-- Tests use synthetic fixtures **only** to test code, never as market data or signals.
+Manifest example (replace every placeholder with verified actual values):
+```json
+{"exchange":"OKX","instrument":"BTC-USDT-SWAP","record_type":"exchange_trades","complete":false,"size_unit":"contracts","source_url":"SOURCE_ARCHIVE_URL","start_ms":0,"end_ms":0,"sha256":"SHA256_OF_CSV"}
+```
+The report requires 20 **previous** UTC days, excluding the signal day. The manifest is a provenance assertion and volume checks are additional validation, not mathematical proof that every trade is present.
 
-## Official docs
-https://www.okx.com/docs-v5/en/
-https://docs.github.com/en/actions
-https://core.telegram.org/bots/api
+## Upgrade from V2.2
+Create a backup branch. Replace `main.py`, `requirements.txt`, `.github/workflows/report.yml`; add `true_profile.py`, `tests/test_profile.py`. Remove obsolete tests importing functions removed from `main.py` (such as `tests/test_data.py` if it imports old modules), or preserve them on the backup branch. Keep Telegram secrets in GitHub Actions secrets. Run `dry_run=true` first after 07:05 VN. Download `btc-d1-v23-results` (`report.txt`, `data_quality.json`). Then `dry_run=false` sends the report only.
+
+## Limitations
+- AMT profile is unavailable until a genuine complete archive is supplied. If supplied and validated, profile is still dependent on archive provenance and bin-width choice (default 10 USDT).
+- PA and SMC remain basic watchlists, not complete validated trading systems. No Entry/SL/TP or live position size is generated. Backtest and risk validation remain separate milestones.
+- Test data are synthetic fixtures used ONLY for code tests, never for a market signal.
+- Do not commit private credentials or bot tokens.
+
+Official references: https://www.okx.com/docs-v5/en/ and https://core.telegram.org/bots/api
