@@ -1,26 +1,25 @@
-from datetime import datetime, timezone
-from decimal import Decimal
-from main import swings, strategy, report, hypothetical_size
+from datetime import datetime,timezone
+from decimal import Decimal as D
+from main import analyze,build,risk,pivots,profile_csv
 
-def sample():
-    ts = int(datetime(2026,10,1,tzinfo=timezone.utc).timestamp()*1000)
-    rows=[]
-    for i in range(45):
-        c=Decimal(100+i%5)
-        rows.append(dict(ts=ts+i*86400000,o=c,h=c+2,l=c-2,c=c,v=Decimal(10)))
-    return rows
+def rows():
+    start=int(datetime(2026,10,1,tzinfo=timezone.utc).timestamp()*1000)
+    return [dict(ts=start+i*86400000,o=D(100+i%7),h=D(103+i%7),l=D(97+i%7),c=D(101+i%7),v=D(10)) for i in range(45)]
 
-def test_six_sections_and_no_fabricated_profile():
-    s=report(sample(), {'ctVal':'0.01','tickSz':'0.1','lotSz':'0.01','minSz':'0.01'})
-    for i in range(1,7): assert f'{i}.' in s
-    assert 'NOT AVAILABLE' in s and 'NO EXECUTABLE SIGNAL' in s
+def test_report_sections():
+    r=build(rows(),dict(ctVal='0.01',tickSz='0.1',lotSz='0.01',minSz='0.01'),None,'no data')
+    for i in range(1,7): assert f'{i}.' in r
+    assert 'DATA INCOMPLETE' in r
 
-def test_no_lookahead_swing():
-    rows=sample()
-    a,b=swings(rows),swings(rows[:-1])
-    assert all(i < len(rows)-2 for i,_ in a[0]+a[1])
+def test_no_lookahead():
+    r=rows(); hi,lo=pivots(r)
+    assert all(i<len(r)-2 for i,_ in hi+lo)
 
-def test_risk_invalid_direction_and_minimum():
-    meta={'ctVal':'0.01','lotSz':'1','minSz':'1'}
-    assert hypothetical_size(meta,'LONG',100,101,120) is None
-    assert hypothetical_size(meta,'LONG',100,90,120)['valid'] is False
+def test_risk_invalid_and_no_roundup():
+    m=dict(ctVal='0.01',tickSz='0.1',lotSz='1',minSz='1')
+    assert risk(m,'LONG',100,110,120) is None
+    assert not risk(m,'LONG',100,90,120)['pass_check']
+
+def test_missing_profile():
+    p,n=profile_csv('/missing/trades.csv',0,20*86400000,D('10'))
+    assert p is None and n
