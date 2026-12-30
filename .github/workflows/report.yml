@@ -1,0 +1,37 @@
+name: BTC D1 Trading Plan
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Preview only (no Telegram)'
+        required: true
+        type: boolean
+        default: true
+permissions:
+  contents: read
+concurrency:
+  group: btc-d1-report
+  cancel-in-progress: false
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -r requirements.txt
+      - run: pytest -q
+      - name: Build report and optionally send Telegram
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: python main.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: btc-d1-report
+          path: report.txt
+          if-no-files-found: ignore
