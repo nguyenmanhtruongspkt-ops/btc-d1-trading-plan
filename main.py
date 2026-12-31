@@ -4,13 +4,14 @@ from pathlib import Path
 import requests
 from data_engine import fetch
 from engine import analyze
+from scenario_engine import scenarios
 from report_engine import report
 
 def main():
     parser=argparse.ArgumentParser();parser.add_argument('--dry-run',choices=['true','false'],default='true');args=parser.parse_args()
     out=Path('output');out.mkdir(exist_ok=True)
     try:
-        a=analyze(fetch());text=report(a)
+        a=analyze(fetch());a['scenario']=scenarios(a);text=report(a)
         (out/'analysis.json').write_text(json.dumps(a,default=lambda x:str(x) if isinstance(x,Decimal) else None,ensure_ascii=False,indent=2),encoding='utf-8')
         (out/'report.txt').write_text(text,encoding='utf-8');print(text)
         if args.dry_run=='false':
