@@ -1,18 +1,24 @@
-# BTC D1 V3.0 Alpha Advanced (rebuilt package)
+# BTC D1 V3.0 Alpha Advanced RC1
 
-Research prototype for OKX BTC-USDT-SWAP, UTC D1 close 07:00 Vietnam. No order execution.
+Research-only OKX BTC-USDT-SWAP D1 (UTC candle closes 07:00 Vietnam time). No live orders.
 
-## Install
-1. Backup your existing GitHub branch.
-2. Copy ZIP contents into repository root, including `.github/workflows/report.yml`; replace old `main.py` and `requirements.txt`.
-3. Keep existing GitHub Secrets `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`; never commit their values.
-4. GitHub Actions > BTC D1 V3 Alpha Advanced > Run workflow, after 07:05 Vietnam time, first with `dry_run=true`.
-5. Download artifact `btc-d1-v3-alpha-advanced-results`, inspect `report.txt` and `analysis.json`.
-6. `dry_run=false` sends Telegram, never sends OKX orders.
+## RC1 corrections
+- Support and resistance now preserve original confirmed pivot type. A resistance below current price is *not* automatically a support.
+- Role reversal candidates are reported as unconfirmed, not traded. A full breakout/retest state machine remains future work.
+- Both LONG and SHORT conditional scenarios are shown, including neutral WAIT.
+- PA rejection signals require the correct original pivot type.
+- AMT remains DATA INCOMPLETE without a verified True Volume Profile archive; risk validation remains disabled.
 
-## Scope
-External/internal confirmed D1 pivots, dynamic support/resistance in ATR, PA + Volume, SMC proxies, evidence-driven primary/alternative/no-trade scenarios. AMT fails closed (`DATA INCOMPLETE`) without verified trade archive. No Risk Engine PASS, live orders, backtesting or account data.
+## GitHub upgrade
+1. Backup existing branch; upload all ZIP contents into repo root (including hidden `.github/workflows/report.yml`).
+2. Replace old `main.py`, `engine.py`, `data_engine.py`, `report_engine.py`, `requirements.txt` and workflow. Old tests are not run by this workflow.
+3. Keep existing `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` secrets; never commit tokens.
+4. Actions > BTC D1 V3 Alpha Advanced RC1 > Run workflow, after 07:05 Vietnam time; start with `dry_run=true`.
+5. Download artifact `btc-d1-v3-alpha-advanced-rc1-results` containing `analysis.json` and `report.txt`.
+6. `dry_run=false` sends Telegram, never places orders.
 
-Volume is from OKX `volCcy` field (index 6) and should be checked against actual instrument semantics. Technical rules are research hypotheses, not proven trading edges. Synthetic data is used **only for tests**.
-
-`python -m pip install -r requirements.txt && python -m pytest -q tests/test_engine.py`
+## Limitations
+- Local tests use synthetic candles only; no live OKX or Telegram test completed.
+- Volume is OKX candle `volCcy` field (index 6); verify its semantics with the actual instrument.
+- Quantitative PA/SMC thresholds are research hypotheses, not proven trading signals.
+- Role reversal is deliberately *not* auto-confirmed. No cost-adjusted RR, position sizing, backtesting, deduplication or live PASS.
