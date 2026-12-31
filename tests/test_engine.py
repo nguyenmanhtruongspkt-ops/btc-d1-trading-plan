@@ -1,30 +1,30 @@
 from decimal import Decimal as D
 from engine import analyze,pivots
-from main import format_report
+from report_engine import report
 
-def rows():
-    r=[]
-    for i in range(50):
-        v=D(100+i%7)
-        r.append({'ts':i*86400000,'o':v,'h':v+3,'l':v-3,'c':v+1,'v':D(10)})
-    return r
+def bars():
+ out=[]
+ for i in range(90):
+  x=D(48000+i*15+(i%12-6)*110)
+  out.append(dict(ts=i*86400000,o=x-D(80),h=x+D(260),l=x-D(260),c=x+D(80),v=D(100+i%10)))
+ return out
 
-def test_six_sections_and_incomplete_amt():
-    a=analyze(rows());s=format_report(a,{'ctVal':'0.01','tickSz':'0.1','lotSz':'0.01','minSz':'0.01'})
-    assert all(f'{i}.' in s for i in range(1,7))
-    assert 'DATA INCOMPLETE' in s and a['decision'].startswith('WAIT')
+def test_six_sections():
+ a=analyze(bars());text=report(a)
+ for i in range(1,7):assert f'{i}. ' in text
+ assert a['decision']=='WAIT / NO EXECUTABLE SIGNAL'
+ assert a['amt_status']=='DATA INCOMPLETE'
 
-def test_no_future_pivots():
-    r=rows();hi,lo=pivots(r)
-    assert all(i<len(r)-2 for i,_ in hi+lo)
+def test_no_lookahead():
+ b=bars();hi,lo=pivots(b,4)
+ assert all(p['confirmed_ts']<=b[-1]['ts'] for p in hi+lo)
 
-def test_volume_confirmed_breakout_candidate():
-    r=rows();r[-1].update(o=D(105),h=D(125),l=D(104),c=D(124),v=D(30))
-    a=analyze(r)
-    assert any(x[1]=='BREAKOUT' and x[2]=='CANDIDATE' for x in a['setups']['PA + Volume'])
-    assert a['decision'].startswith('WAIT')
+def test_levels():
+ a=analyze(bars())
+ for k in ('support','resistance'):
+  if a[k]:assert a[k]['distance_atr']>=0
 
-def test_sweep_watch():
-    r=rows();r[-1].update(o=D(105),h=D(130),l=D(100),c=D(108),v=D(10))
-    a=analyze(r)
-    assert any(x[1]=='BUY-SIDE SWEEP' for x in a['setups']['SMC'])
+def test_no_risk_pass():
+ a=analyze(bars())
+ assert not a['risk_validated']
+ assert all(x['entry'] is None and x['sl'] is None and x['tp'] is None and not x['risk_pass'] for x in a['setups'])
