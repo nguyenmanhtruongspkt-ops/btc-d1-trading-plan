@@ -1,4 +1,4 @@
-name: BTC D1 V3 Alpha Advanced RC1
+name: BTC D1 V3 Alpha Stable
 on:
   workflow_dispatch:
     inputs:
@@ -11,7 +11,7 @@ on:
 permissions:
   contents: read
 jobs:
-  analyze:
+  report:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -20,8 +20,8 @@ jobs:
         with:
           python-version: '3.11'
       - run: python -m pip install -r requirements.txt
-      - run: python -m pytest -q tests/test_rc1.py
-      - name: Run report
+      - run: python -m pytest -q tests/test_stable.py
+      - name: Build D1 report
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
@@ -29,6 +29,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: btc-d1-v3-alpha-advanced-rc1-results
+          name: btc-d1-v3-alpha-stable-results
           path: output/
           if-no-files-found: warn
