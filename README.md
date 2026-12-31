@@ -1,27 +1,18 @@
-# BTC D1 Trading Plan V3.0 Alpha
+# BTC D1 V3.0 Alpha Advanced (rebuilt package)
+
+Research prototype for OKX BTC-USDT-SWAP, UTC D1 close 07:00 Vietnam. No order execution.
+
+## Install
+1. Backup your existing GitHub branch.
+2. Copy ZIP contents into repository root, including `.github/workflows/report.yml`; replace old `main.py` and `requirements.txt`.
+3. Keep existing GitHub Secrets `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`; never commit their values.
+4. GitHub Actions > BTC D1 V3 Alpha Advanced > Run workflow, after 07:05 Vietnam time, first with `dry_run=true`.
+5. Download artifact `btc-d1-v3-alpha-advanced-results`, inspect `report.txt` and `analysis.json`.
+6. `dry_run=false` sends Telegram, never sends OKX orders.
 
 ## Scope
-Manual GitHub Actions workflow, public OKX BTC-USDT-SWAP 1Dutc data, D1-only signal decisions after 07:05 Vietnam time, rule-based Quantitative Strategy Engine and Market Context & Scenario Engine, six-part Vietnamese report, optional Telegram. Paper only, no orders.
+External/internal confirmed D1 pivots, dynamic support/resistance in ATR, PA + Volume, SMC proxies, evidence-driven primary/alternative/no-trade scenarios. AMT fails closed (`DATA INCOMPLETE`) without verified trade archive. No Risk Engine PASS, live orders, backtesting or account data.
 
-## Install / upgrade
-1. Create backup branch of V2.3. Replace `.github/workflows/report.yml`, `main.py`, `requirements.txt`. Add `engine.py`, `tests/test_engine.py`. **Delete old incompatible tests** (`tests/test_profile.py`, `tests/test_data.py`, `tests/test_main.py`) from active default branch, retaining them on backup branch.
-2. Preserve existing GitHub Actions secrets `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`. Do not put credentials in code.
-3. Actions > BTC D1 Trading Plan V3 Alpha > Run workflow, `dry_run=true` after 07:05 VN. Download `btc-d1-v3-alpha-results`: `report.txt`, `analysis.json`.
-4. If validated, run `dry_run=false` to send Telegram only. No order endpoints.
+Volume is from OKX `volCcy` field (index 6) and should be checked against actual instrument semantics. Technical rules are research hypotheses, not proven trading edges. Synthetic data is used **only for tests**.
 
-## Current Alpha capabilities
-- 20D breakout/breakdown with relative volume and candle-shape confirmation.
-- 20D false breakout watch, 10D liquidity sweep watch, 3-candle FVG watch.
-- Confirmed 2-left/2-right pivots, simple HH/HL vs LH/LL and BOS, deterministic regime/context scenarios.
-- AMT remains `DATA INCOMPLETE` unless an independently validated true trade-by-price profile is supplied to `engine.analyze` in a future integration. This workflow does **not** load trade archives and will not generate true POC/VAH/VAL.
-- Candidate is not PASS. No position size, net RR, account exposure or liquidation buffer validation. No backtest or profitability claim.
-- Manual reruns can duplicate Telegram messages; deduplication is a later milestone.
-
-## Tests
-`python -m pip install -r requirements.txt && python -m pytest -q`
-
-## Methodology
-Rules are research hypotheses, not quotations from books. Suggested foundations: Anna Coulling, *A Complete Guide to Volume Price Analysis*; Mark Andrew Lim, *The Handbook of Technical Analysis*; Jack Schwager, *Market Wizards*; John Carter, *Mastering the Trade*. No verified chapter/page attribution is claimed.
-
-## Official API
-https://www.okx.com/docs-v5/en/
+`python -m pip install -r requirements.txt && python -m pytest -q tests/test_engine.py`
